@@ -13,11 +13,12 @@ export const fmtDateTime = (iso: string) => {
   return `${fmtDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-/** "aujourd'hui", "hier", "il y a 5 j", "il y a 3 sem." */
+/** "aujourd'hui", "hier", "il y a 5 j" : compare des jours calendaires, pas des tranches de 24 h. */
 export const relDays = (iso: string | null | undefined, now: Date) => {
   if (!iso) return 'jamais'
   const d = new Date(iso)
-  const days = Math.floor((now.getTime() - d.getTime()) / 86400000)
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const days = Math.round((day(now) - day(d)) / 86400000)
   if (days <= 0) return "aujourd'hui"
   if (days === 1) return 'hier'
   if (days < 14) return `il y a ${days} j`

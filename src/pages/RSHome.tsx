@@ -57,7 +57,7 @@ export default function RSHome() {
       <div className="kpis">
         <Kpi icon="trend" label={`Score moyen (${range ? (range === 28 ? '4 sem.' : '12 sem.') : 'tout'})`} tone={lv} value={<><ScoreCount pct={agg.avg} /><small>/5</small></>} sub={<><Delta value={agg.delta} /> <span className="muted">vs période précédente</span></>} />
         <Kpi
-          label="Visites de la période"
+          label="Centres visités (période)"
           tone="brand"
           value={<><CountUp value={agg.done} /><small> / {agg.centers}</small></>}
           sub={<><ProgressBar value={agg.coverage} label="Couverture" /><span className="muted">du {fmtShort(period.start)} au {fmtShort(addDays(period.end, -1))}</span></>}

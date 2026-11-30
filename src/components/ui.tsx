@@ -97,6 +97,7 @@ export function PageHeader({ title, sub, actions, back, hero }: { title: ReactNo
 export function RangeSelect() {
   const { range, setRange } = useData()
   return (
+    <div className="range-wrap">
     <div className="seg" role="group" aria-label="Période d'analyse">
       {([28, 84, 0] as Range[]).map((r) => (
         <button key={r} className={range === r ? 'on' : ''} onClick={() => setRange(r)}>
@@ -104,6 +105,24 @@ export function RangeSelect() {
         </button>
       ))}
     </div>
+    <small className="range-note">Concerne le score moyen et les tendances. Couverture et tournée : semaine en cours.</small>
+    </div>
+  )
+}
+
+/** Explication du score, affichée là où il apparaît. */
+export function ScoreHelp() {
+  const { settings } = useData()
+  const pct = (p: number) => (p / 20).toFixed(1).replace('.', ',')
+  return (
+    <details className="score-help">
+      <summary>Comment est calculé le score ?</summary>
+      <div>
+        Chaque réponse est convertie sur 100 : note 1 à 5 (x 20), note 1 à 10 (x 10), Oui = 100, Non = 0, choix de liste = points définis dans Réglages. Le score de la visite est la moyenne de ces réponses, affichée sur 5 (toutes les questions pèsent pareil, sauf poids modifié).
+        <br />
+        <b>Niveaux</b> : Bon à partir de {pct(settings.good_pct)}/5 · À surveiller entre {pct(settings.warn_pct)} et {pct(settings.good_pct)} · Critique sous {pct(settings.warn_pct)}/5.
+      </div>
+    </details>
   )
 }
 
@@ -153,32 +172,33 @@ export function thresholdsOf(s: Settings) {
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Nombre qui monte progressivement jusqu'à sa valeur. */
+/** Nombre animé au premier affichage uniquement ; les mises à jour suivantes sont directes (pas de valeur figée). */
 export function CountUp({ value, decimals = 0, duration = 900 }: { value: number | null | undefined; decimals?: number; duration?: number }) {
-  const [v, setV] = useState(0)
-  const prev = useRef(0)
+  const [shown, setShown] = useState<number>(value ?? 0)
+  const first = useRef(true)
   useEffect(() => {
     if (value == null) return
-    if (reduced()) {
-      setV(value)
-      prev.current = value
+    if (!first.current || reduced()) {
+      first.current = false
+      setShown(value)
       return
     }
-    const from = prev.current
+    first.current = false
     const start = performance.now()
     let raf = 0
     const tick = (t: number) => {
       const p = Math.min(1, (t - start) / duration)
       const e = 1 - Math.pow(1 - p, 3)
-      setV(from + (value - from) * e)
+      setShown(value * e)
       if (p < 1) raf = requestAnimationFrame(tick)
-      else prev.current = value
+      else setShown(value)
     }
+    setShown(0)
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [value, duration])
   if (value == null || Number.isNaN(value)) return <>-</>
-  return <>{v.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>
+  return <>{shown.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>
 }
 
 /** Score (pct 0-100) affiché sur 5 avec animation. */

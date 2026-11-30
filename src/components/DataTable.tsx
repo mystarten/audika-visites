@@ -165,7 +165,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, exportName = '
           )}
         </div>
         <button className="btn btn-ghost" onClick={exportCsv} title="Exporter les lignes filtrées en CSV (Excel)">
-          <Icon name="download" size={16} /> Export CSV
+          <Icon name="download" size={16} /> Exporter (CSV, Excel)
         </button>
         {toolbar}
       </div>

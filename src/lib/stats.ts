@@ -108,8 +108,8 @@ export const answerLabel = (q: Question, v: AnswerValue | undefined) => {
 /** Moyenne d'une question (avg en 0-100) dans l'unité naturelle de la question. */
 export const fmtQAvg = (q: Question, avg: number | null) => {
   if (avg == null) return '-'
-  if (q.type === 'scale5') return (avg / 20).toFixed(1).replace('.', ',')
-  if (q.type === 'scale10') return (avg / 10).toFixed(1).replace('.', ',')
+  if (q.type === 'scale5') return `${(avg / 20).toFixed(1).replace('.', ',')}/5`
+  if (q.type === 'scale10') return `${(avg / 10).toFixed(1).replace('.', ',')}/10`
   return `${Math.round(avg)} %`
 }
 

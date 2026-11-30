@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Empty, Icon, LevelPill, PageHeader, ScoreBadge } from '../components/ui'
+import { Card, Empty, Icon, LevelPill, PageHeader, ScoreBadge, ScoreHelp } from '../components/ui'
 import { IndicatorTiles } from '../components/IndicatorTiles'
 import { computeScore, levelOf, weakPoints } from '../lib/stats'
 import { snapshotOf } from '../lib/indicators'
@@ -204,6 +204,10 @@ export default function NewVisit() {
               <QuestionInput q={q} value={answers[q.id]} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
             </Card>
           ))}
+
+          <Card>
+            <ScoreHelp />
+          </Card>
 
           <Card>
             <label className="field">

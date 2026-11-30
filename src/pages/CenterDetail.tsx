@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../data/store'
-import { CountUp, ScoreCount, Card, Delta, Empty, Icon, Kpi, LevelPill, PageHeader, ScoreBadge, StatusPill } from '../components/ui'
+import { CountUp, ScoreCount, Card, Delta, Empty, Icon, Kpi, LevelPill, PageHeader, ScoreBadge, ScoreHelp, StatusPill } from '../components/ui'
 import { QuestionBars, TrendChart } from '../components/charts'
 import { ActionModal } from '../components/ActionModal'
 import { answerLabel, levelOf, mean, normalize, questionAverages, weakPoints } from '../lib/stats'
@@ -49,6 +49,8 @@ export default function CenterDetail() {
       </div>
 
       <Card><IndicatorTiles center={center} /></Card>
+
+      <Card><ScoreHelp /></Card>
 
       <div className="grid-2">
         <Card title="Évolution des scores"><TrendChart points={points} /></Card>

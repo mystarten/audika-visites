@@ -153,7 +153,7 @@ export default function SettingsPage() {
         </p>
         <div className="row-actions">
           <a className="btn btn-ghost" href="#/import">Importer les fichiers Excel</a>
-          <button className="btn btn-ghost danger" onClick={() => { if (confirm(`Remplacer TOUTES les données ${adapter.mode === 'supabase' ? 'de la base partagée ' : ''}par les données de démo fictives ?`)) resetDemo() }}>
+          <button className="btn btn-ghost danger" onClick={() => { if (confirm(`Effacer TOUTES les données ${adapter.mode === 'supabase' ? 'de la base partagée ' : ''}(centres, visites, actions, indicateurs) et les remplacer par la démo fictive ?\n\nCette action est irréversible.`)) resetDemo() }}>
             Réinitialiser avec les données de démo
           </button>
         </div>

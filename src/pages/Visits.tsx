@@ -97,8 +97,8 @@ export default function Visits() {
           searchPlaceholder="Rechercher un centre, un secteur, un commentaire..."
           toolbar={
             <>
-              <button className="btn btn-ghost" onClick={exportWide} title="Toutes les colonnes, une ligne par visite"><Icon name="download" size={16} /> Base complète</button>
-              <button className="btn btn-ghost" onClick={exportLong} title="Une ligne par réponse, pour Power BI / tableaux croisés"><Icon name="download" size={16} /> 1 ligne / réponse</button>
+              <button className="btn btn-ghost" onClick={exportWide} title="Toutes les colonnes, une ligne par visite"><Icon name="download" size={16} /> Base complète (CSV)</button>
+              <button className="btn btn-ghost" onClick={exportLong} title="Une ligne par réponse, pour Power BI / tableaux croisés"><Icon name="download" size={16} /> 1 ligne par réponse (CSV)</button>
             </>
           }
         />

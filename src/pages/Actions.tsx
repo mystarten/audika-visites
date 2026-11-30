@@ -91,7 +91,7 @@ export default function Actions() {
         sub={role.scope === 'self' ? 'Signalements reçus de votre responsable région' : 'Signalements envoyés aux responsables secteur et suivi des actions'}
         actions={
           <div className="seg">
-            <button className={tab === 'todo' ? 'on' : ''} onClick={() => setTab('todo')}>En cours ({todo.length}{late ? `, ${late} en retard` : ''})</button>
+            <button className={tab === 'todo' ? 'on' : ''} onClick={() => setTab('todo')}>Non terminées ({todo.length}{late ? `, ${late} en retard` : ''})</button>
             <button className={tab === 'done' ? 'on' : ''} onClick={() => setTab('done')}>Terminées ({done.length})</button>
             <button className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>Toutes</button>
           </div>

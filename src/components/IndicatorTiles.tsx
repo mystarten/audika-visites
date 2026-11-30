@@ -26,6 +26,7 @@ export function IndicatorTiles({ center, compact = false }: { center: Center | u
             <div className="ind-value">
               {i.value == null ? <span className="na-text">Non disponible</span> : <>{fmtNum(i.value)}{i.unit && <small> {i.unit}</small>}</>}
             </div>
+            <div className="ind-hint">Valeur du fichier d'indicateurs</div>
             {i.fallback && (
               <div className="ind-fallback">
                 Dernière valeur connue : <b>{fmtNum(i.fallback.value)}{i.unit && ` ${i.unit}`}</b> ({fmtMonth(i.fallback.month)})

@@ -23,7 +23,7 @@ const FIRST = [
 ]
 const LAST = [
   'Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand', 'Leroy', 'Moreau',
-  'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'David', 'Bertrand', 'Roux', 'Vincent', 'Fournier',
+  'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'David', 'Bertrand', 'Roux', 'Vidal', 'Fournier',
   'Morel', 'Girard', 'André', 'Mercier', 'Dupont', 'Lambert', 'Bonnet', 'François', 'Martinez', 'Legrand',
   'Garnier', 'Faure', 'Rousseau',
 ]
@@ -121,7 +121,7 @@ export function generateSeed(now = new Date()): Snapshot {
 
   const admin: Person = {
     id: uid(),
-    name: 'Direction (compte test)',
+    name: 'Administrateur (compte test)',
     email: null,
     role: 'ADMIN',
     region_id: null,
@@ -222,6 +222,7 @@ export function generateSeed(now = new Date()): Snapshot {
       let t = new Date(start.getTime() + r() * span)
       if (!isCurrent) t.setHours(9 + Math.floor(r() * 9), Math.floor(r() * 60), 0, 0)
       if (t > now) t = new Date(now.getTime() - Math.floor(r() * 3600000))
+      if (isCurrent && t < start) t = new Date(Math.max(start.getTime(), now.getTime() - 1000))
       const q = clamp(base + gauss() * 5 + (HISTORY - k) * 0.25, 25, 99)
       const answers: Record<string, AnswerValue> = {}
       for (const qu of questions) {

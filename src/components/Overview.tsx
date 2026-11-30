@@ -1,17 +1,16 @@
 import { useData } from '../data/store'
 import { Card } from './ui'
-import { DistBar, Donut, Gauge } from './charts'
+import { DistBar, Donut } from './charts'
 import { Agg, CenterStat, levelOf } from '../lib/stats'
 
-/** Trois visuels d'ensemble : score moyen, couverture de la période, niveau des centres. */
+/** Couverture et répartition des centres. Le score moyen n'est affiché qu'une fois, en haut de page. */
 export function Overview({ stats, agg }: { stats: CenterStat[]; agg: Agg }) {
   const { settings } = useData()
   const c = { good: 0, ok: 0, low: 0, none: 0 }
   for (const s of stats) c[levelOf(s.lastScore, settings) ?? 'none']++
   return (
-    <div className="overview">
-      <Card title="Score moyen"><Gauge pct={agg.avg} /></Card>
-      <Card title="Couverture de la période">
+    <div className="overview two">
+      <Card title="Couverture de la semaine en cours">
         <div className="center-box">
           <Donut value={agg.coverage} center={`${Math.round(agg.coverage)} %`} sub={`${agg.done} / ${agg.centers} centres`} />
         </div>
@@ -21,7 +20,7 @@ export function Overview({ stats, agg }: { stats: CenterStat[]; agg: Agg }) {
           { label: 'Bon', count: c.good, cls: 'good' },
           { label: 'À surveiller', count: c.ok, cls: 'ok' },
           { label: 'Critique', count: c.low, cls: 'low' },
-          { label: 'Jamais visité', count: c.none, cls: 'none' },
+          { label: 'Sans visite enregistrée', count: c.none, cls: 'none' },
         ]} />
       </Card>
     </div>
