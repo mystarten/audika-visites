@@ -554,3 +554,6 @@ tr.clickable { transition: background 0.12s; }
 }
 
 .kpi-label { padding-right: 42px; }
+
+.app-version { position: fixed; left: 8px; bottom: 6px; z-index: 5; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); opacity: 0.45; pointer-events: none; user-select: none; }
+@media (max-width: 860px) { .app-version { bottom: 74px; left: 6px; } }

@@ -4,6 +4,7 @@ import { useData } from '../data/store'
 import { NavItem, ROLES, roleOf } from '../lib/roles'
 import { Icon } from './ui'
 import { adapter } from '../data'
+import { APP_VERSION } from '../lib/version'
 
 const logo = `${import.meta.env.BASE_URL}logo.webp`
 
@@ -143,6 +144,8 @@ export function Layout({ children }: { children: ReactNode }) {
           {fab && nav.slice(2, 5).map((n) => <TabLink key={n.to} n={n} pending={pending} />)}
         </nav>
       )}
+
+      <span className="app-version" title="Version de l'application">{APP_VERSION}</span>
 
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
