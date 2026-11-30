@@ -32,12 +32,13 @@ export const fmtScore = (pct: number | null | undefined) =>
 export const fmtPct = (pct: number | null | undefined) =>
   pct == null || Number.isNaN(pct) ? '-' : `${Math.round(pct)} %`
 
-/** Écart en points de note (/5) : +0,3 / -0,2 */
+/** Écart en points de note (/5) : +0,3 / -0,2 ; "0,0" si la variation est sous 0,05 point. */
 export const fmtDelta = (deltaPct: number | null | undefined) => {
   if (deltaPct == null || Number.isNaN(deltaPct)) return null
   const v = deltaPct / 20
-  const s = Math.abs(v).toFixed(1).replace('.', ',')
-  return `${v > 0.04 ? '+' : v < -0.04 ? '-' : ''}${s}`
+  const r = Math.round(Math.abs(v) * 10) / 10
+  if (r === 0) return '0,0'
+  return `${v > 0 ? '+' : '-'}${r.toFixed(1).replace('.', ',')}`
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`

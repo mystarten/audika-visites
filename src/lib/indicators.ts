@@ -82,3 +82,18 @@ export const snapshotOf = (latest: IndicatorsLatest) => ({
     i3: latest.items.find((i) => i.key === 'i3')?.month ?? null,
   },
 })
+
+/** Dernier mois où TOUS les indicateurs sont exploitables (renseignés et non nuls pour au moins minShare des centres). */
+export function latestCompleteMonth(rows: Indicator[], minShare = 0.1): string | null {
+  const total = new Map<string, number>()
+  const good = new Map<string, number>()
+  for (const r of rows) {
+    total.set(r.month, (total.get(r.month) ?? 0) + 1)
+    if (r.i1 != null && r.i1 !== 0 && r.i2 != null && r.i2 !== 0 && r.i3 != null && r.i3 !== 0) {
+      good.set(r.month, (good.get(r.month) ?? 0) + 1)
+    }
+  }
+  let best: string | null = null
+  for (const [m, t] of total) if ((good.get(m) ?? 0) / t >= minShare && (!best || m > best)) best = m
+  return best
+}

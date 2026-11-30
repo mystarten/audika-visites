@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 import { Level, Settings, levelOf, LEVEL_LABEL, STATUS_LABEL } from '../lib/stats'
 import { fmtDelta, fmtScore } from '../lib/format'
 import { RANGE_LABEL, Range, useData } from '../data/store'
@@ -21,6 +21,10 @@ const PATHS: Record<string, ReactNode> = {
   globe: <><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>,
   flag: <><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></>,
   back: <polyline points="15 18 9 12 15 6" />,
+  trend: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></>,
+  done: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>,
+  target: <><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></>,
+  alert: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></>,
 }
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -54,7 +58,7 @@ export function StatusPill({ status }: { status: 'done' | 'todo' | 'late' }) {
 export function Delta({ value }: { value: number | null | undefined }) {
   const t = fmtDelta(value)
   if (t == null) return <span className="delta muted">-</span>
-  const cls = value! > 0.8 ? 'up' : value! < -0.8 ? 'down' : 'flat'
+  const cls = t === '0,0' ? 'flat' : value! > 0 ? 'up' : 'down'
   return <span className={`delta ${cls}`}>{cls === 'up' ? '▲' : cls === 'down' ? '▼' : '■'} {t}</span>
 }
 
@@ -66,9 +70,10 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
   )
 }
 
-export function Kpi({ label, value, sub, tone, onClick }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Level | 'brand' | null; onClick?: () => void }) {
+export function Kpi({ label, value, sub, tone, onClick, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Level | 'brand' | null; onClick?: () => void; icon?: string }) {
   return (
     <div className={`kpi ${tone ? 'kpi-' + tone : ''} ${onClick ? 'clickable' : ''}`} onClick={onClick}>
+      {icon && <span className="kpi-ic"><Icon name={icon} size={18} /></span>}
       <div className="kpi-label">{label}</div>
       <div className="kpi-value">{value}</div>
       {sub != null && <div className="kpi-sub">{sub}</div>}
@@ -76,9 +81,9 @@ export function Kpi({ label, value, sub, tone, onClick }: { label: string; value
   )
 }
 
-export function PageHeader({ title, sub, actions, back }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
+export function PageHeader({ title, sub, actions, back, hero }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; back?: ReactNode; hero?: boolean }) {
   return (
-    <div className="page-head">
+    <div className={`page-head ${hero ? 'hero' : ''}`}>
       <div>
         {back}
         <h1>{title}</h1>
@@ -144,4 +149,39 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function thresholdsOf(s: Settings) {
   return { good: s.good_pct, warn: s.warn_pct }
+}
+
+const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Nombre qui monte progressivement jusqu'à sa valeur. */
+export function CountUp({ value, decimals = 0, duration = 900 }: { value: number | null | undefined; decimals?: number; duration?: number }) {
+  const [v, setV] = useState(0)
+  const prev = useRef(0)
+  useEffect(() => {
+    if (value == null) return
+    if (reduced()) {
+      setV(value)
+      prev.current = value
+      return
+    }
+    const from = prev.current
+    const start = performance.now()
+    let raf = 0
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / duration)
+      const e = 1 - Math.pow(1 - p, 3)
+      setV(from + (value - from) * e)
+      if (p < 1) raf = requestAnimationFrame(tick)
+      else prev.current = value
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [value, duration])
+  if (value == null || Number.isNaN(value)) return <>-</>
+  return <>{v.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>
+}
+
+/** Score (pct 0-100) affiché sur 5 avec animation. */
+export function ScoreCount({ pct }: { pct: number | null | undefined }) {
+  return <CountUp value={pct == null ? null : pct / 20} decimals={1} />
 }

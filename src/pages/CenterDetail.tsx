@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Delta, Empty, Icon, Kpi, LevelPill, PageHeader, ScoreBadge, StatusPill } from '../components/ui'
+import { CountUp, ScoreCount, Card, Delta, Empty, Icon, Kpi, LevelPill, PageHeader, ScoreBadge, StatusPill } from '../components/ui'
 import { QuestionBars, TrendChart } from '../components/charts'
 import { ActionModal } from '../components/ActionModal'
 import { answerLabel, levelOf, mean, normalize, questionAverages, weakPoints } from '../lib/stats'
@@ -42,10 +42,10 @@ export default function CenterDetail() {
       />
 
       <div className="kpis">
-        <Kpi label="Dernier score" tone={levelOf(st.lastScore, settings)} value={<>{fmtScore(st.lastScore)}<small>/5</small></>} sub={st.last ? relDays(st.last.visited_at, now) : 'Aucune visite'} />
-        <Kpi label="Moyenne (période d'analyse)" tone={levelOf(st.avg, settings)} value={<>{fmtScore(st.avg)}<small>/5</small></>} sub={<Delta value={st.trend} />} />
-        <Kpi label="Moyenne historique" value={<>{fmtScore(allAvg)}<small>/5</small></>} sub={`${st.count} visite${st.count > 1 ? 's' : ''}`} />
-        <Kpi label="Cette période" value={<StatusPill status={st.status} />} sub={<span className="muted">depuis le {fmtDate(per.start)}</span>} />
+        <Kpi icon="trend" label="Dernier score" tone={levelOf(st.lastScore, settings)} value={<><ScoreCount pct={st.lastScore} /><small>/5</small></>} sub={st.last ? relDays(st.last.visited_at, now) : 'Aucune visite'} />
+        <Kpi icon="trend" label="Moyenne (période d'analyse)" tone={levelOf(st.avg, settings)} value={<><ScoreCount pct={st.avg} /><small>/5</small></>} sub={<Delta value={st.trend} />} />
+        <Kpi icon="trend" label="Moyenne historique" value={<><ScoreCount pct={allAvg} /><small>/5</small></>} sub={`${st.count} visite${st.count > 1 ? 's' : ''}`} />
+        <Kpi icon="done" label="Cette période" value={<StatusPill status={st.status} />} sub={<span className="muted">depuis le {fmtDate(per.start)}</span>} />
       </div>
 
       <Card><IndicatorTiles center={center} /></Card>

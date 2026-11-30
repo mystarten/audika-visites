@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Delta, Kpi, PageHeader, ProgressBar, RangeSelect, ScoreBadge } from '../components/ui'
+import { CountUp, ScoreCount, Card, Delta, Kpi, PageHeader, ProgressBar, RangeSelect, ScoreBadge } from '../components/ui'
 import { BarList, TrendChart } from '../components/charts'
 import { Col, DataTable } from '../components/DataTable'
+import { Overview } from '../components/Overview'
 import { Agg, CenterStat, aggregate, levelOf, periodSeries } from '../lib/stats'
 import { fmtScore, todayISO } from '../lib/format'
 import type { Person, Region } from '../lib/types'
@@ -60,13 +61,14 @@ export default function National() {
 
   return (
     <>
-      <PageHeader title="Vue nationale" sub={`${data.regions.length} régions · ${all.length} centres`} actions={<RangeSelect />} />
+      <PageHeader title="Vue nationale" sub={`${data.regions.length} régions · ${all.length} centres`} actions={<RangeSelect />} hero />
       <div className="kpis">
-        <Kpi label="Score moyen national" tone={levelOf(agg.avg, settings)} value={<>{fmtScore(agg.avg)}<small>/5</small></>} sub={<Delta value={agg.delta} />} />
-        <Kpi label="Couverture de la période" tone="brand" value={<>{agg.done}<small> / {agg.centers}</small></>} sub={<ProgressBar value={agg.coverage} />} />
-        <Kpi label="Centres sous le seuil" tone={agg.low ? 'low' : 'good'} value={agg.low} />
-        <Kpi label="Actions ouvertes" tone={overdue ? 'low' : null} value={openActions.length} sub={overdue ? <span className="neg">{overdue} en retard</span> : undefined} />
+        <Kpi icon="trend" label="Score moyen national" tone={levelOf(agg.avg, settings)} value={<><ScoreCount pct={agg.avg} /><small>/5</small></>} sub={<Delta value={agg.delta} />} />
+        <Kpi icon="done" label="Couverture de la période" tone="brand" value={<><CountUp value={agg.done} /><small> / {agg.centers}</small></>} sub={<ProgressBar value={agg.coverage} />} />
+        <Kpi icon="alert" label="Centres sous le seuil" tone={agg.low ? 'low' : 'good'} value={agg.low} />
+        <Kpi icon="bell" label="Actions ouvertes" tone={overdue ? 'low' : null} value={openActions.length} sub={overdue ? <span className="neg">{overdue} en retard</span> : undefined} />
       </div>
+      <Overview stats={all} agg={agg} />
       <Card title="Régions" className="flush">
         <DataTable rows={rows} columns={cols} rowKey={(r) => r.region.id} onRowClick={(r) => navigate(`/region/${r.region.id}`)} exportName="regions" initialSort={{ id: 'avg', dir: 'desc' }} />
       </Card>

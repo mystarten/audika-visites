@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Delta, Empty, Icon, Kpi, PageHeader, ProgressBar, RangeSelect, ScoreBadge, StatusPill } from '../components/ui'
+import { CountUp, ScoreCount, Card, Delta, Empty, Icon, Kpi, PageHeader, ProgressBar, RangeSelect, ScoreBadge, StatusPill } from '../components/ui'
 import { QuestionBars, TrendChart } from '../components/charts'
 import { CenterTable } from '../components/CenterTable'
+import { Overview } from '../components/Overview'
 import { aggregate, levelOf, periodSeries, questionAverages } from '../lib/stats'
 import { addDays, periodFor } from '../lib/period'
 import { fmtScore, fmtShort, relDays } from '../lib/format'
@@ -50,19 +51,22 @@ export default function RSHome() {
         title={<>{rs.name}</>}
         sub={<>Secteur <b>{rs.sector_name}</b> · {region?.name} · {stats.length} centres</>}
         actions={<RangeSelect />}
+        hero
       />
 
       <div className="kpis">
-        <Kpi label={`Score moyen (${range ? (range === 28 ? '4 sem.' : '12 sem.') : 'tout'})`} tone={lv} value={<>{fmtScore(agg.avg)}<small>/5</small></>} sub={<><Delta value={agg.delta} /> <span className="muted">vs période précédente</span></>} />
+        <Kpi icon="trend" label={`Score moyen (${range ? (range === 28 ? '4 sem.' : '12 sem.') : 'tout'})`} tone={lv} value={<><ScoreCount pct={agg.avg} /><small>/5</small></>} sub={<><Delta value={agg.delta} /> <span className="muted">vs période précédente</span></>} />
         <Kpi
           label="Visites de la période"
           tone="brand"
-          value={<>{agg.done}<small> / {agg.centers}</small></>}
+          value={<><CountUp value={agg.done} /><small> / {agg.centers}</small></>}
           sub={<><ProgressBar value={agg.coverage} label="Couverture" /><span className="muted">du {fmtShort(period.start)} au {fmtShort(addDays(period.end, -1))}</span></>}
         />
-        <Kpi label="Reste à visiter" tone={late ? 'low' : null} value={agg.centers - agg.done} sub={late ? <span className="neg">dont {late} en retard (2 périodes sans visite)</span> : <span className="muted">aucun retard</span>} />
-        <Kpi label="Actions à traiter" tone={myActions.length ? 'ok' : null} value={myActions.length} sub={<Link to="/actions">Voir les actions</Link>} onClick={() => navigate('/actions')} />
+        <Kpi icon="target" label="Reste à visiter" tone={late ? 'low' : null} value={agg.centers - agg.done} sub={late ? <span className="neg">dont {late} en retard (2 périodes sans visite)</span> : <span className="muted">aucun retard</span>} />
+        <Kpi icon="bell" label="Actions à traiter" tone={myActions.length ? 'ok' : null} value={myActions.length} sub={<Link to="/actions">Voir les actions</Link>} onClick={() => navigate('/actions')} />
       </div>
+
+      <Overview stats={stats} agg={agg} />
 
       <div className="grid-2">
         <Card

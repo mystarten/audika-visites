@@ -28,7 +28,7 @@ export const DEFAULT_INDICATOR_LABELS: IndicatorLabel[] = [
 
 export const DEFAULT_SETTINGS: Settings = {
   indicator_labels: DEFAULT_INDICATOR_LABELS,
-  indicator_month_rule: 'strict',
+  indicator_month_rule: 'last_complete',
   cycle_days: 7,
   cycle_anchor: '2026-01-05',
   good_pct: 80,

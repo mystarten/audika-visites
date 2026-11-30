@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Delta, Empty, Kpi, PageHeader, ProgressBar, RangeSelect, ScoreBadge } from '../components/ui'
+import { CountUp, ScoreCount, Card, Delta, Empty, Kpi, PageHeader, ProgressBar, RangeSelect, ScoreBadge } from '../components/ui'
 import { BarList, TrendChart } from '../components/charts'
 import { Col, DataTable } from '../components/DataTable'
 import { ActionModal } from '../components/ActionModal'
+import { Overview } from '../components/Overview'
 import { CenterStat, aggregate, fmtQAvg, levelOf, periodSeries, questionAverages, weakPoints, Agg } from '../lib/stats'
 import { fmtDate, fmtScore, todayISO } from '../lib/format'
 import { roleOf } from '../lib/roles'
@@ -82,14 +83,17 @@ export default function RegionHome() {
         title={region.name}
         sub={<>Responsable région : <b>{rr?.name ?? '-'}</b> · {rows.length} secteurs · {all.length} centres</>}
         actions={<RangeSelect />}
+        hero
       />
 
       <div className="kpis">
-        <Kpi label="Score moyen de la région" tone={levelOf(agg.avg, settings)} value={<>{fmtScore(agg.avg)}<small>/5</small></>} sub={<><Delta value={agg.delta} /> <span className="muted">vs période précédente</span></>} />
-        <Kpi label="Couverture de la période" tone="brand" value={<>{agg.done}<small> / {agg.centers}</small></>} sub={<><ProgressBar value={agg.coverage} /><span className="muted">{Math.round(agg.coverage)} % des centres visités</span></>} />
-        <Kpi label="Centres sous le seuil" tone={agg.low ? 'low' : 'good'} value={agg.low} sub={<span className="muted">dernier score &lt; {fmtScore(settings.warn_pct)}/5</span>} />
-        <Kpi label="Actions ouvertes" tone={overdue ? 'low' : openActions.length ? 'ok' : null} value={openActions.length} sub={overdue ? <span className="neg">{overdue} en retard</span> : <Link to="/actions">Voir le suivi</Link>} onClick={() => navigate('/actions')} />
+        <Kpi icon="trend" label="Score moyen de la région" tone={levelOf(agg.avg, settings)} value={<><ScoreCount pct={agg.avg} /><small>/5</small></>} sub={<><Delta value={agg.delta} /> <span className="muted">vs période précédente</span></>} />
+        <Kpi icon="done" label="Couverture de la période" tone="brand" value={<><CountUp value={agg.done} /><small> / {agg.centers}</small></>} sub={<><ProgressBar value={agg.coverage} /><span className="muted">{Math.round(agg.coverage)} % des centres visités</span></>} />
+        <Kpi icon="alert" label="Centres sous le seuil" tone={agg.low ? 'low' : 'good'} value={agg.low} sub={<span className="muted">dernier score &lt; {fmtScore(settings.warn_pct)}/5</span>} />
+        <Kpi icon="bell" label="Actions ouvertes" tone={overdue ? 'low' : openActions.length ? 'ok' : null} value={openActions.length} sub={overdue ? <span className="neg">{overdue} en retard</span> : <Link to="/actions">Voir le suivi</Link>} onClick={() => navigate('/actions')} />
       </div>
+
+      <Overview stats={all} agg={agg} />
 
       <Card title="Responsables secteur" className="flush">
         <DataTable rows={rows} columns={cols} rowKey={(r) => r.rs.id} onRowClick={(r) => navigate(`/secteur/${r.rs.id}`)} exportName={`secteurs-${region.name}`} pageSize={25} initialSort={{ id: 'avg', dir: 'desc' }} />

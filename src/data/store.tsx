@@ -5,7 +5,7 @@ import {
   ActionItem, Center, ChangeEvent, Indicator, PK, Person, Question, Region, Snapshot, TableName, Visit, emptySnapshot,
 } from '../lib/types'
 import { CenterStat, Settings, buildCenterStat, buildSettings } from '../lib/stats'
-import { IndicatorsLatest, latestIndicators, usableMonths } from '../lib/indicators'
+import { IndicatorsLatest, latestCompleteMonth, latestIndicators } from '../lib/indicators'
 import { roleOf } from '../lib/roles'
 import { uid } from '../lib/format'
 
@@ -215,7 +215,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!latestMonth || i.month > latestMonth) latestMonth = i.month
     }
     for (const l of indicatorsByCode.values()) l.sort((a, b) => b.month.localeCompare(a.month))
-    const cutoff = usableMonths(data.indicators)
+    const g = latestCompleteMonth(data.indicators)
+    const cutoff = { i1: g, i2: g, i3: g }
     const indicatorsFor = (c: Center | undefined) =>
       latestIndicators(c?.code ? indicatorsByCode.get(c.code) : undefined, settings.indicator_labels, settings.indicator_month_rule, cutoff)
 

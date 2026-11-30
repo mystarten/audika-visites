@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useData } from '../data/store'
 import { NavItem, ROLES, roleOf } from '../lib/roles'
 import { Icon } from './ui'
@@ -22,6 +22,7 @@ function TabLink({ n, pending }: { n: NavItem; pending: number }) {
 export function Layout({ children }: { children: ReactNode }) {
   const { me, setMeId, data, mode, live, loading, error, toasts, scopeActions, resetDemo } = useData()
   const navigate = useNavigate()
+  const loc = useLocation()
   const [bannerOff, setBannerOff] = useState(false)
   const role = roleOf(me)
   const nav = me ? role.nav(me) : []
@@ -125,7 +126,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </nav>
         )}
-        <main className="main">{body}</main>
+        <main className="main"><div key={loc.pathname} className="page">{body}</div></main>
       </div>
 
       {me && (
