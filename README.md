@@ -45,7 +45,7 @@ npm install
 npm run dev
 ```
 
-Sans configuration, l'app tourne en **mode local** : la base de départ (681 centres réels identifiés par leur code C..., 34 secteurs, 5 régions, indicateurs de test, historique de visites FICTIF) est générée au premier lancement et stockées dans le navigateur. Les onglets d'un même navigateur se synchronisent en direct, mais **rien n'est partagé entre utilisateurs**.
+Sans configuration, l'app tourne en **mode local** : la base de départ (681 centres réels identifiés par leur code C..., 34 secteurs, 5 régions, indicateurs de test, historique de visites FICTIF) est générée au premier lancement et stockées dans le navigateur. Les données sont stockées dans IndexedDB (plusieurs centaines de Mo, y compris sur iPhone). Les onglets d'un même navigateur se synchronisent en direct, mais **rien n'est partagé entre utilisateurs**.
 
 ## Brancher Supabase (données partagées + temps réel)
 
