@@ -1,10 +1,13 @@
-import type { ActionItem, AnswerValue, Center, Indicator, Person, Question, Region, Snapshot, Visit } from '../lib/types'
-import { ORG, parseCities } from './cities'
-import { DEFAULT_SETTINGS, computeScore, weakPoints } from '../lib/stats'
+import type { ActionItem, AnswerValue, Indicator, Person, Question, Snapshot, Visit } from '../lib/types'
+import { DEFAULT_INDICATOR_LABELS, DEFAULT_SETTINGS, computeScore, weakPoints } from '../lib/stats'
 import { addDays, periodFor } from '../lib/period'
 import { uid } from '../lib/format'
+import { buildRows } from '../lib/importer'
+import { latestCompleteMonth, latestIndicators, snapshotOf } from '../lib/indicators'
+import centersData from './real/centers.json'
+import indData from './real/indicators.json'
 
-/** PRNG déterministe : mêmes centres/notes à chaque génération. */
+/** PRNG déterministe : mêmes notes à chaque génération. */
 function rng(seed: number) {
   return () => {
     seed |= 0
@@ -15,23 +18,6 @@ function rng(seed: number) {
   }
 }
 
-const FIRST = [
-  'Camille', 'Julien', 'Sophie', 'Nicolas', 'Élodie', 'Thomas', 'Marine', 'Antoine', 'Laura', 'Maxime',
-  'Claire', 'Romain', 'Aurélie', 'Kevin', 'Pauline', 'Sébastien', 'Émilie', 'Alexandre', 'Charlotte', 'Mathieu',
-  'Julie', 'Vincent', 'Amandine', 'Guillaume', 'Marion', 'Benoît', 'Céline', 'Florian', 'Nathalie', 'Hugo',
-  'Inès', 'Karim', 'Sandrine',
-]
-const LAST = [
-  'Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand', 'Leroy', 'Moreau',
-  'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'David', 'Bertrand', 'Roux', 'Vidal', 'Fournier',
-  'Morel', 'Girard', 'André', 'Mercier', 'Dupont', 'Lambert', 'Bonnet', 'François', 'Martinez', 'Legrand',
-  'Garnier', 'Faure', 'Rousseau',
-]
-const STREETS = [
-  'rue de la République', 'avenue Jean Jaurès', 'place du Marché', 'boulevard Gambetta', 'rue Victor Hugo',
-  'avenue de la Gare', 'rue Nationale', 'place de la Mairie', 'rue du Général de Gaulle', 'cours Mirabeau',
-  'rue Pasteur', 'boulevard Carnot', 'rue des Écoles', 'avenue Foch',
-]
 const COMMENTS_LOW = [
   'Vitrine à refaire, affiches périmées.',
   'Salle d\'attente encombrée, sanitaires à nettoyer.',
@@ -109,14 +95,28 @@ export const DEFAULT_QUESTIONS = (): Question[] => [
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 
+/**
+ * Base de départ : structure RÉELLE issue des fichiers fournis (681 centres, 34 secteurs, 5 régions, codes C...)
+ * et leurs indicateurs de test. Responsables génériques (« RS E1-NORD »). L'historique de visites est FICTIF.
+ */
 export function generateSeed(now = new Date()): Snapshot {
   const r = rng(20260101)
   const gauss = () => (r() + r() + r() + r() - 2) / 0.58
   const iso = (d: Date) => d.toISOString()
 
-  const regions: Region[] = []
-  const people: Person[] = []
-  const centers: Center[] = []
+  const base = {
+    centers: (centersData as [string, string, string][]).map(([region, sector, code]) => ({ region, sector, code })),
+    ignored: 0,
+    duplicates: [] as string[],
+  }
+  const months = indData.months as string[]
+  const indRows: { code: string; month: string; i1: number | null; i2: number | null; i3: number | null; region: string; sector: string }[] = []
+  for (const [code, arr] of Object.entries(indData.values as unknown as Record<string, ((number | null)[] | null)[]>)) {
+    arr.forEach((v, i) => {
+      if (v) indRows.push({ code, month: months[i] + '-01', i1: v[0], i2: v[1], i3: v[2], region: '', sector: '' })
+    })
+  }
+  const rows = buildRows(base, { rows: indRows, ignored: 0 })
   const questions = DEFAULT_QUESTIONS()
 
   const admin: Person = {
@@ -129,89 +129,50 @@ export function generateSeed(now = new Date()): Snapshot {
     sector_name: null,
     created_at: iso(now),
   }
-  people.push(admin)
+  const people = [admin, ...rows.people]
+  const regions = rows.regions
+  const centers = rows.centers
+  const indicators: Indicator[] = rows.indicators
 
-  let n = 0
-  const nextName = () => {
-    const f = FIRST[n % FIRST.length]
-    const l = LAST[(n * 7 + 3) % LAST.length]
-    n++
-    return `${f} ${l}`
-  }
-
-  const ctxByCenter = new Map<string, { sector: string; region: string }>()
-  let codeN = 0
+  const peopleById = new Map(people.map((p) => [p.id, p]))
+  const regionName = new Map(regions.map((x) => [x.id, x.name]))
   const rsBias = new Map<string, number>()
   const rsDilig = new Map<string, number>()
-
-  for (const def of ORG) {
-    const region: Region = { id: uid(), name: def.name }
-    regions.push(region)
-    const rr: Person = {
-      id: uid(),
-      name: nextName(),
-      email: null,
-      role: 'RR',
-      region_id: region.id,
-      manager_id: null,
-      sector_name: null,
-      created_at: iso(now),
-    }
-    people.push(rr)
-    for (const sec of def.sectors) {
-      const rs: Person = {
-        id: uid(),
-        name: nextName(),
-        email: null,
-        role: 'RS',
-        region_id: region.id,
-        manager_id: rr.id,
-        sector_name: sec.sector,
-        created_at: iso(now),
-      }
-      people.push(rs)
-      rsBias.set(rs.id, gauss() * 4)
-      rsDilig.set(rs.id, 0.62 + r() * 0.33)
-
-      const list =
-        sec.sector === 'Paris'
-          ? Array.from({ length: 20 }, (_, i) => ({
-              city: i === 0 ? 'Paris 1er' : `Paris ${i + 1}e`,
-              dep: '75',
-              paris: true,
-            }))
-          : parseCities(sec.cities).map((c) => ({ ...c, paris: false }))
-      for (const c of list) {
-        const cid = uid()
-        ctxByCenter.set(cid, { sector: sec.sector, region: def.name })
-        codeN++
-        centers.push({
-          id: cid,
-          code: `D${String(codeN).padStart(3, '0')}`,
-          name: `Audika ${c.city}`,
-          city: c.paris ? 'Paris' : c.city,
-          department: c.dep,
-          address: `${1 + Math.floor(r() * 90)} ${STREETS[Math.floor(r() * STREETS.length)]}`,
-          rs_id: rs.id,
-          active: true,
-          created_at: iso(now),
-        })
-      }
-    }
+  for (const p of people) {
+    if (p.role !== 'RS') continue
+    rsBias.set(p.id, gauss() * 4)
+    rsDilig.set(p.id, 0.55 + r() * 0.3)
   }
 
-  // --- Visites : 8 périodes d'historique + période en cours partielle
+  // dernier mois exploitable (même règle que l'app) pour figer les indicateurs dans les visites de démo
+  const byCode = new Map<string, Indicator[]>()
+  for (const i of indicators) {
+    const l = byCode.get(i.center_code)
+    if (l) l.push(i)
+    else byCode.set(i.center_code, [i])
+  }
+  for (const l of byCode.values()) l.sort((a, b) => b.month.localeCompare(a.month))
+  const g = latestCompleteMonth(indicators)
+  const cutoff = { i1: g, i2: g, i3: g }
+
+  // --- Visites FICTIVES : 6 périodes d'historique + période en cours partielle
   const s = DEFAULT_SETTINGS
   const cur = periodFor(now, s.cycle_days, s.cycle_anchor)
   const visits: Visit[] = []
-  const HISTORY = 8
+  const HISTORY = 6
   for (const c of centers) {
     const rsId = c.rs_id as string
-    // qualité de base du centre (quelques centres durablement faibles pour la démo)
-    let base = 76 + gauss() * 9 + (rsBias.get(rsId) ?? 0)
-    if (r() < 0.07) base -= 22
-    base = clamp(base, 35, 96)
+    const rs = peopleById.get(rsId)
+    let baseQ = 76 + gauss() * 9 + (rsBias.get(rsId) ?? 0)
+    if (r() < 0.07) baseQ -= 22
+    baseQ = clamp(baseQ, 35, 96)
     const dilig = rsDilig.get(rsId) ?? 0.8
+    const snapshot = {
+      center_code: c.code,
+      sector: rs?.sector_name ?? null,
+      region: regionName.get(rs?.region_id ?? '') ?? null,
+      indicators: snapshotOf(latestIndicators(byCode.get(c.code as string), DEFAULT_INDICATOR_LABELS, 'last_complete', cutoff)),
+    }
     for (let k = HISTORY; k >= 0; k--) {
       const isCurrent = k === 0
       const p = isCurrent ? 0.38 * dilig : dilig
@@ -223,7 +184,7 @@ export function generateSeed(now = new Date()): Snapshot {
       if (!isCurrent) t.setHours(9 + Math.floor(r() * 9), Math.floor(r() * 60), 0, 0)
       if (t > now) t = new Date(now.getTime() - Math.floor(r() * 3600000))
       if (isCurrent && t < start) t = new Date(Math.max(start.getTime(), now.getTime() - 1000))
-      const q = clamp(base + gauss() * 5 + (HISTORY - k) * 0.25, 25, 99)
+      const q = clamp(baseQ + gauss() * 5 + (HISTORY - k) * 0.25, 25, 99)
       const answers: Record<string, AnswerValue> = {}
       for (const qu of questions) {
         if (qu.type === 'boolean') answers[qu.id] = r() < (q + 8) / 100 ? 1 : 0
@@ -244,7 +205,7 @@ export function generateSeed(now = new Date()): Snapshot {
         visited_by: rsId,
         visited_at: iso(t),
         answers,
-        snapshot: { center_code: c.code, sector: ctxByCenter.get(c.id)?.sector ?? null, region: ctxByCenter.get(c.id)?.region ?? null, indicators: null },
+        snapshot,
         score,
         comment: r() < 0.22 ? (score < 62 ? COMMENTS_LOW : COMMENTS_HIGH)[Math.floor(r() * 5)] : null,
         created_at: iso(t),
@@ -252,35 +213,7 @@ export function generateSeed(now = new Date()): Snapshot {
     }
   }
 
-  // --- Indicateurs fictifs : 12 mois jusqu'au mois courant (indicateur 3 souvent vide le dernier mois, comme le fichier test)
-  const indicators: Indicator[] = []
-  for (const c of centers) {
-    const lvl = 30000 + r() * 160000
-    const vol = 70 + r() * 130
-    for (let k = 11; k >= 0; k--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - k, 1)
-      const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
-      indicators.push({
-        id: `${c.code}|${month.slice(0, 7)}`,
-        center_code: c.code as string,
-        month,
-        i1: Math.round(lvl * (0.7 + r() * 0.6)),
-        i2: Math.round(vol * (0.7 + r() * 0.6)),
-        i3: k === 0 ? (r() < 0.8 ? null : 1 + Math.floor(r() * 9)) : r() < 0.04 ? null : 1 + Math.floor(r() * 12),
-      })
-    }
-  }
-  // snapshot des indicateurs sur les visites de démo
-  const lastInd = new Map<string, Indicator>()
-  for (const i of indicators) lastInd.set(i.center_code, i)
-  for (const v of visits) {
-    const code = v.snapshot?.center_code
-    const i = code ? lastInd.get(code) : undefined
-    if (v.snapshot && i) v.snapshot.indicators = { month: i.month, i1: i.i1, i2: i.i2, i3: i.i3 }
-  }
-
   // --- Quelques actions de démo sur des visites récentes à faible score
-  const people_by_id = new Map(people.map((p) => [p.id, p]))
   const centerById = new Map(centers.map((c) => [c.id, c]))
   const recentLow = visits
     .filter((v) => v.score < 60 && now.getTime() - new Date(v.visited_at).getTime() < 28 * 86400000)
@@ -289,7 +222,7 @@ export function generateSeed(now = new Date()): Snapshot {
   const statuses: ActionItem['status'][] = ['open', 'open', 'in_progress', 'in_progress', 'done']
   const actions: ActionItem[] = recentLow.map((v, i) => {
     const c = centerById.get(v.center_id)!
-    const rs = people_by_id.get(v.rs_id)!
+    const rs = peopleById.get(v.rs_id)!
     const rr = people.find((p) => p.role === 'RR' && p.region_id === rs.region_id)!
     const status = statuses[i % statuses.length]
     const weak = weakPoints(v, questions).map((q) => q.label)

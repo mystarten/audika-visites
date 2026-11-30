@@ -36,7 +36,7 @@ Le fichier de test contient 12 mois ; le formulaire n'affiche que le plus récen
 - Dans l'app, page **Base visites** : tableau filtrable + exports CSV « base complète » (une ligne par visite, une colonne par question) et « 1 ligne / réponse ».
 
 ## Import des fichiers Excel
-Organisation > **Importer Excel** (ou `#/import`). Charger la **Base Centres** (Région, Secteur, ID) et le fichier des **indicateurs** (CEN_CODE, Month Year Name, Indicateur 1-3). Un contrôle s'affiche avant l'écriture : lignes parasites, doublons, codes sans centre, centres sans indicateur, mois incomplets, valeurs négatives. Un RR et un RS génériques sont créés par région et par secteur (à renommer). **Ne pas committer ces fichiers dans Git** : les importer par cet écran, aussi pour les mises à jour mensuelles.
+Organisation > **Importer Excel** (ou `#/import`). Charger la **Base Centres** (Région, Secteur, ID) et le fichier des **indicateurs** (CEN_CODE, Month Year Name, Indicateur 1-3). Un contrôle s'affiche avant l'écriture : lignes parasites, doublons, codes sans centre, centres sans indicateur, mois incomplets, valeurs négatives. Un RR et un RS génériques sont créés par région et par secteur (à renommer). Le dépôt contient une version compacte de ces données de test (codes centres, secteurs, régions, indicateurs artificiels) dans `src/data/real/`, pour que l'app s'ouvre directement sur la vraie structure. Pour mettre à jour, utiliser cet écran d'import. Attention : le dépôt est public, ne jamais y ajouter de données réelles ou personnelles.
 
 ## Lancer en local
 
@@ -45,7 +45,7 @@ npm install
 npm run dev
 ```
 
-Sans configuration, l'app tourne en **mode local** : des données de démo fictives (5 régions, 25 RS, 500 centres, historique de visites) sont générées au premier lancement et stockées dans le navigateur. Les onglets d'un même navigateur se synchronisent en direct, mais **rien n'est partagé entre utilisateurs**.
+Sans configuration, l'app tourne en **mode local** : la base de départ (681 centres réels identifiés par leur code C..., 34 secteurs, 5 régions, indicateurs de test, historique de visites FICTIF) est générée au premier lancement et stockées dans le navigateur. Les onglets d'un même navigateur se synchronisent en direct, mais **rien n'est partagé entre utilisateurs**.
 
 ## Brancher Supabase (données partagées + temps réel)
 

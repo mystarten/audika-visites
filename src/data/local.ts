@@ -1,7 +1,7 @@
 import type { DataAdapter } from './adapter'
 import { ChangeEvent, PK, Snapshot, TABLES, TableName, emptySnapshot } from '../lib/types'
 
-const PREFIX = 'audika.v2.'
+const PREFIX = 'audika.v3.'
 
 function read(table: TableName): any[] {
   try {

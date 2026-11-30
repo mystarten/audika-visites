@@ -54,7 +54,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {list.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-                {p.sector_name ? ` · ${p.sector_name}` : ''}
+                {p.sector_name && !p.name.includes(p.sector_name) ? ` · ${p.sector_name}` : ''}
               </option>
             ))}
           </optgroup>

@@ -65,7 +65,7 @@ function QuestionRow({ q, first, last, onMove }: { q: Question; first: boolean; 
 }
 
 export default function SettingsPage() {
-  const { settings, saveSetting, allQuestions, saveQuestion, resetDemo, toast, mode, live, data } = useData()
+  const { settings, saveSetting, allQuestions, saveQuestion, resetDemo, replaceAllData, toast, mode, live, data } = useData()
   const [cycle, setCycle] = useState(String(settings.cycle_days))
   const [anchor, setAnchor] = useState(settings.cycle_anchor)
   const [good, setGood] = useState(String(settings.good_pct / 20))
@@ -153,6 +153,9 @@ export default function SettingsPage() {
         </p>
         <div className="row-actions">
           <a className="btn btn-ghost" href="#/import">Importer les fichiers Excel</a>
+          <button className="btn btn-ghost danger" onClick={async () => { if (confirm("Supprimer toutes les visites et actions (celles de démo et celles que vous avez saisies) ? Les centres, personnes et indicateurs sont conservés.\n\nCette action est irréversible.")) { await replaceAllData({ ...data, visits: [], actions: [] }); toast('Visites et actions supprimées') } }}>
+            Repartir sans visites (garder centres et indicateurs)
+          </button>
           <button className="btn btn-ghost danger" onClick={() => { if (confirm(`Effacer TOUTES les données ${adapter.mode === 'supabase' ? 'de la base partagée ' : ''}(centres, visites, actions, indicateurs) et les remplacer par la démo fictive ?\n\nCette action est irréversible.`)) resetDemo() }}>
             Réinitialiser avec les données de démo
           </button>
