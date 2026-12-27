@@ -14,7 +14,7 @@ async function readRows(file: File) {
 }
 
 export default function ImportPage() {
-  const { data, bulkUpsert, replaceAllData, toast } = useData()
+  const { data, bulkUpsert, replaceAllData, toast, mode } = useData()
   const navigate = useNavigate()
   const [base, setBase] = useState<ParsedBase | null>(null)
   const [ind, setInd] = useState<ParsedIndicators | null>(null)
@@ -92,6 +92,12 @@ export default function ImportPage() {
   return (
     <>
       <PageHeader title="Import Excel" sub="Chargez la Base Centres et le fichier des indicateurs. Un aperçu s'affiche avant d'écrire quoi que ce soit." back={<Link to="/organisation" className="back">Organisation</Link>} />
+
+      {mode === 'supabase' && (
+        <Card>
+          <b>Attention : la base est publique (démo sans authentification).</b> N'importez ici aucune donnée réelle : les lignes importées seraient lisibles et modifiables par toute personne connaissant l'adresse du site.
+        </Card>
+      )}
 
       <Card title="1. Fichiers">
         <div className="form-row">

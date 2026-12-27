@@ -96,6 +96,14 @@ export function Layout({ children }: { children: ReactNode }) {
         {me && Persona}
       </header>
 
+      {mode === 'supabase' && (
+        <div className="banner warn">
+          <span>
+            <b>Base de démonstration partagée et PUBLIQUE</b>
+            <span className="hide-m"> : sans authentification, accessible à toute personne qui connaît l'adresse. Données fictives uniquement.</span>
+          </span>
+        </div>
+      )}
       {mode === 'local' && !bannerOff && (
         <div className="banner">
           <span>

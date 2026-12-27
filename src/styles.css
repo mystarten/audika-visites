@@ -567,3 +567,5 @@ tr.clickable { transition: background 0.12s; }
 .score-help summary { cursor: pointer; font-weight: 700; color: var(--blue); }
 .score-help div { margin-top: 6px; line-height: 1.5; background: var(--bg); padding: 10px 12px; border-radius: 10px; }
 .ind-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+.banner.warn { background: #fff4d6; color: #6b4300; border-bottom-color: #f0d48a; }

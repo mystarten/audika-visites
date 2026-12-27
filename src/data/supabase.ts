@@ -19,17 +19,19 @@ export class SupabaseAdapter implements DataAdapter {
     this.sb = createClient(url, anonKey, { realtime: { params: { eventsPerSecond: 20 } } })
   }
 
+  /** Lit toute une table par pages ; avance du nombre de lignes reçues (robuste à un plafond « Max rows » plus bas que PAGE). */
   private async fetchAll(table: TableName): Promise<any[]> {
     const out: any[] = []
-    for (let from = 0; ; from += PAGE) {
+    for (let from = 0; ; ) {
       const { data, error } = await this.sb
         .from(table)
         .select('*')
         .order(PK[table], { ascending: true })
         .range(from, from + PAGE - 1)
       if (error) throw new Error(`${table}: ${error.message}`)
-      out.push(...(data ?? []))
-      if (!data || data.length < PAGE) break
+      if (!data || data.length === 0) break
+      out.push(...data)
+      from += data.length
     }
     return out
   }
