@@ -1,0 +1,7 @@
+# Configuration Supabase du projet "Audika Visites".
+project_id = "audika-visites"
+
+# Serveur MCP en lecture seule (démo publique, sans authentification) :
+# la passerelle ne doit PAS exiger de JWT, le serveur ne fait que lire des données fictives.
+[functions.mcp]
+verify_jwt = false

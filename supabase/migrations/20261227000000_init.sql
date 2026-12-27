@@ -1,7 +1,9 @@
 -- ============================================================
 -- Audika Visites : schéma Supabase (Postgres)
--- À coller dans Supabase > SQL Editor > New query > Run.
--- Script ré-exécutable sans danger (create if not exists).
+-- Appliqué par `supabase db push` (ou collé dans SQL Editor). Ré-exécutable sans danger.
+-- Modèle : regions, people (RR/RS : un secteur = un RS), centers, questions, visits (réponses en JSON),
+--          actions (= signalement du RR + réponse/plan d'action du RS), settings, indicators.
+-- Vues de lecture : v_secteurs, v_reponses, v_signalements (voir plus bas).
 -- ============================================================
 create extension if not exists pgcrypto;
 
@@ -108,7 +110,7 @@ create index if not exists centers_code_idx on centers (code);
 -- ------------------------------------------------------------
 -- Base d'analyse : 1 ligne par réponse (à brancher sur Power BI / Excel / Metabase...)
 -- ------------------------------------------------------------
-create or replace view v_visit_answers with (security_invoker = on) as
+create or replace view v_reponses with (security_invoker = on) as
 select
   v.id                          as visit_id,
   v.visited_at,
@@ -140,8 +142,51 @@ left join lateral (
 ) o on true;
 
 -- ------------------------------------------------------------
--- Sécurité : VERSION TEST = accès ouvert à tout porteur de la clé "anon".
--- Ne PAS mettre de vraies données tant que l'authentification n'est pas en place.
+-- Vues de lecture (security_invoker : les droits de l'appelant s'appliquent)
+-- ------------------------------------------------------------
+create or replace view v_secteurs with (security_invoker = on) as
+select
+  p.sector_name   as secteur,
+  r.name          as region,
+  p.name          as responsable_secteur,
+  rr.name         as responsable_region,
+  count(c.id)     as nb_centres
+from people p
+left join regions r  on r.id = p.region_id
+left join people rr  on rr.id = p.manager_id
+left join centers c  on c.rs_id = p.id and c.active
+where p.role = 'RS'
+group by p.id, p.sector_name, r.name, p.name, rr.name;
+
+create or replace view v_signalements with (security_invoker = on) as
+select
+  a.id                      as signalement_id,
+  c.code                    as centre,
+  rs.sector_name            as secteur,
+  r.name                    as region,
+  cb.name                   as signale_par,
+  asg.name                  as assigne_a,
+  a.message,
+  a.status                  as statut,
+  a.due_date                as echeance,
+  (a.status <> 'done' and a.due_date is not null
+     and a.due_date < (now() at time zone 'Europe/Paris')::date) as en_retard,
+  a.rs_response             as reponse_rs,
+  v.score                   as score_visite,
+  a.created_at              as signale_le,
+  a.resolved_at             as termine_le
+from actions a
+join centers c        on c.id = a.center_id
+left join people rs   on rs.id = c.rs_id
+left join regions r   on r.id = rs.region_id
+left join people cb   on cb.id = a.created_by
+left join people asg  on asg.id = a.assigned_to
+left join visits v    on v.id = a.visit_id;
+
+-- ------------------------------------------------------------
+-- Sécurité : VERSION DÉMO = accès ouvert (lecture ET écriture) à tout porteur de la clé "anon".
+-- Acceptable UNIQUEMENT parce que les données sont fictives. Avant toute vraie donnée :
+-- supprimer ces politiques, activer l'authentification et écrire des politiques par rôle.
 -- ------------------------------------------------------------
 do $$
 declare t text;
@@ -149,8 +194,37 @@ begin
   foreach t in array array['regions','people','centers','questions','visits','actions','settings','indicators'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists test_open_access on %I', t);
-    execute format('create policy test_open_access on %I for all to anon, authenticated using (true) with check (true)', t);
+    execute format('drop policy if exists demo_open_access on %I', t);
+    execute format('create policy demo_open_access on %I for all to anon, authenticated using (true) with check (true)', t);
   end loop;
+end $$;
+
+-- ------------------------------------------------------------
+-- Démo : garder les dates "de cette semaine".
+-- Décale visites et actions par blocs de 7 jours (jours de semaine et heures conservés) pour que la plus récente
+-- ne dépasse jamais maintenant. Planifiée chaque nuit si pg_cron est disponible. Non appelable par l'API publique.
+-- ------------------------------------------------------------
+create or replace function public.refresh_demo_dates() returns integer
+language plpgsql security definer set search_path = public as $$
+declare weeks integer;
+begin
+  select floor(extract(epoch from (now() - max(visited_at))) / 604800)::integer into weeks from visits;
+  if weeks is null or weeks <= 0 then return 0; end if;
+  update visits  set visited_at = visited_at + weeks * interval '7 days', created_at = created_at + weeks * interval '7 days';
+  update actions set created_at = created_at + weeks * interval '7 days',
+                     updated_at = updated_at + weeks * interval '7 days',
+                     resolved_at = resolved_at + weeks * interval '7 days',
+                     due_date = due_date + weeks * 7;
+  return weeks;
+end $$;
+revoke all on function public.refresh_demo_dates() from public, anon, authenticated;
+
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.schedule('refresh_demo_dates', '5 0 * * *', 'select public.refresh_demo_dates()');
+exception when others then
+  raise notice 'pg_cron indisponible (%) : appeler public.refresh_demo_dates() à la main si besoin', sqlerrm;
 end $$;
 
 -- ------------------------------------------------------------
@@ -161,7 +235,8 @@ do $$
 declare t text;
 begin
   foreach t in array array['regions','people','centers','questions','visits','actions','settings'] loop
-    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+    if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+       and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table %I', t);
     end if;
   end loop;

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Modal } from './ui'
 import { useData } from '../data/store'
 import { fmtDate, fmtScore, uid } from '../lib/format'
-import { addDays } from '../lib/period'
+import { addDays, isoDay } from '../lib/period'
 import { weakPoints, answerLabel } from '../lib/stats'
 import type { Visit } from '../lib/types'
 
@@ -18,7 +18,7 @@ export function ActionModal({ centerId, visit, onClose }: { centerId: string; vi
       " Merci de mettre en place un plan d'action et de me confirmer."
     : ''
   const [message, setMessage] = useState(initial)
-  const [due, setDue] = useState(addDays(now, 14).toISOString().slice(0, 10))
+  const [due, setDue] = useState(isoDay(addDays(now, 14)))
   const [busy, setBusy] = useState(false)
 
   if (!center || !rs || !me) return null
