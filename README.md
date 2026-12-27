@@ -67,6 +67,15 @@ npx supabase db push --remote --include-seed        # applique les migrations pu
 
 En automatique (sans invite), ajouter `--yes` à chaque commande qui modifie le projet.
 
+**Sans la CLI** (testé sur un vrai projet) : un script fait la même chose avec l'API de gestion, depuis Node seul. Il applique les migrations, charge la base fictive **uniquement si la base est vide** (le fichier est régénéré avec de nouveaux identifiants : le recharger créerait des doublons) et déploie la fonction :
+
+```bash
+npm run seed:sql
+SUPABASE_ACCESS_TOKEN=sbp_... node scripts/setup-supabase-api.mjs <REF-DU-PROJET>
+```
+
+Le jeton d'accès se crée sur https://supabase.com/dashboard/account/tokens (portée **Organization** pour créer un projet ; à **révoquer** ensuite).
+
 Pour que l'application utilise cette base à la place du navigateur : copier `.env.example` en `.env`, renseigner `VITE_SUPABASE_URL` (https://&lt;ref&gt;.supabase.co) et `VITE_SUPABASE_ANON_KEY` (clé **anon public**, tableau de bord > Project Settings > API), puis `npm run dev`. Pour GitHub Pages : définir ces deux valeurs comme **variables** du dépôt (Settings > Secrets and variables > Actions > Variables) : le workflow les lit. Sans variables, l'application reste en mode navigateur.
 
 Dates de la démo : la base fictive est datée « maintenant » à sa création ; la fonction SQL `refresh_demo_dates()` décale ensuite les visites par blocs de 7 jours pour qu'elles restent « de cette semaine » (planifiée chaque nuit si `pg_cron` est disponible, sinon à lancer à la main dans l'éditeur SQL : `select public.refresh_demo_dates();`).
@@ -117,6 +126,7 @@ Les noms de région et de secteur peuvent être approximatifs (« nord est » tr
 - **Lecture seule** : le serveur n'émet que des requêtes `select` (testé : aucun appel d'écriture dans le code, aucune écriture reçue par la base pendant les tests).
 - **Une seule définition des calculs** : l'application et le MCP utilisent le même module (`supabase/functions/_shared/stats.ts`, `period.ts`, `indicators.ts`). Dates et périodes sont calculées en heure de Paris, quel que soit le fuseau de l'appareil ou du serveur. Test de bout en bout : une visite saisie dans l'application retire le centre de « À visiter » dans l'application **et** dans le MCP, avec les mêmes chiffres.
 - **Pas d'authentification** (démo) : l'adresse est publique. Le serveur utilise la clé publique `anon` : si les règles d'accès (RLS) sont un jour durcies, le MCP cesse aussi de lire (il ne reste jamais ouvert par accident).
+- **Cache de 30 secondes** : le serveur garde ses lectures 30 s par instance ; une visite saisie dans l'application peut mettre jusqu'à 30 s à apparaître dans les réponses du MCP.
 - Pas de limitation de débit : sur une adresse publique, un abus est possible ; Supabase applique ses quotas.
 - Version du SDK : suit le guide officiel Supabase « Deploy MCP servers » (`createMcpHandler`, `McpServer`, zod 4).
 
